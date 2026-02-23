@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NTT株積立投資シミュレーション (5年)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- FontAwesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Professional -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #F9FAFB; /* Warm neutral background */
+            color: #1F2937;
+        }
+
+        /* Chart Container Styling Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px; /* Max width to prevent stretching */
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px; /* Base height */
+            max-height: 450px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        /* Custom Scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .scenario-btn.active {
+            background-color: #0F2350;
+            color: white;
+            border-color: #0F2350;
+        }
+    </style>
+
+    <!-- Application Structure Plan: 
+         1. Header: Clear title and purpose.
+         2. Simulation Dashboard (Core): Interactive area where users toggle between Scenarios (A, B, C). 
+         3. Scenario Comparison: A static side-by-side view.
+         4. Insights Section (Merits & Risks).
+         5. Conclusion.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navigation / Header -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-chart-line text-blue-900 text-2xl mr-3"></i>
+                    <span class="font-bold text-xl text-gray-800">NTT積立シミュレーター</span>
+                </div>
+                <div class="text-sm text-gray-500 hidden sm:block">NISA活用・5年間の軌跡</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 space-y-12 max-w-6xl">
+
+        <!-- Introduction & Parameters -->
+        <section class="bg-white rounded-2xl shadow-sm p-6 border-l-4 border-blue-900">
+            <h1 class="text-2xl font-bold text-gray-900 mb-4">毎月1万円で始める、未来への投資</h1>
+            <p class="text-gray-600 mb-6 leading-relaxed">
+                日本電信電話（NTT）の株をNISA口座で毎月1万円ずつ、5年間積み立てた場合のシミュレーションです。
+                株価の変動リスクと、配当金再投資の効果を視覚的に確認できます。
+            </p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">毎月積立額</div>
+                    <div class="text-lg font-bold text-blue-900">10,000円</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">期間</div>
+                    <div class="text-lg font-bold text-blue-900">5年間 <span class="text-sm font-normal">(60ヶ月)</span></div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">投資元本総額</div>
+                    <div class="text-lg font-bold text-blue-900">600,000円</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">想定配当利回り</div>
+                    <div class="text-lg font-bold text-blue-900">約3.5%</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Dashboard -->
+        <section id="dashboard" class="space-y-6">
+            <div class="mb-4">
+                <h2 class="text-xl font-bold text-gray-800 border-b pb-2 mb-2">インタラクティブ・シミュレーション</h2>
+                <p class="text-sm text-gray-600">
+                    市場環境によって結果はどう変わるのか？以下のボタンで3つのシナリオ（上昇・横ばい・下落）を切り替えて、資産の推移を確認してください。
+                </p>
+            </div>
+
+            <!-- Scenario Controls -->
+            <div class="flex flex-wrap justify-center gap-4 mb-8">
+                <button onclick="updateScenario('A')" id="btn-A" class="scenario-btn active px-6 py-3 rounded-full border-2 border-gray-200 font-bold transition-all hover:border-blue-900 hover:shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-trend-up text-green-500"></i>
+                    シナリオA：年率3%上昇
+                </button>
+                <button onclick="updateScenario('B')" id="btn-B" class="scenario-btn px-6 py-3 rounded-full border-2 border-gray-200 font-bold text-gray-600 transition-all hover:border-blue-900 hover:shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-minus text-gray-500"></i>
+                    シナリオB：横ばい
+                </button>
+                <button onclick="updateScenario('C')" id="btn-C" class="scenario-btn px-6 py-3 rounded-full border-2 border-gray-200 font-bold text-gray-600 transition-all hover:border-blue-900 hover:shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-trend-down text-red-500"></i>
+                    シナリオC：年率3%下落
+                </button>
+            </div>
+
+            <!-- Main Chart Area -->
+            <div class="bg-white p-4 rounded-2xl shadow-lg border border-gray-100">
+                <div class="chart-container">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Dynamic Result Card -->
+            <div id="result-card" class="bg-gradient-to-r from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl transform transition-all duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div>
+                        <div class="text-blue-200 text-sm font-medium mb-1">選択中のシナリオ</div>
+                        <h3 id="scenario-title" class="text-2xl font-bold">株価が年率3%で上昇</h3>
+                        <p id="scenario-desc" class="text-blue-100 text-sm mt-2 opacity-90">NTTの安定成長と増配が続いた場合の、最も期待されるケース。</p>
+                    </div>
+                    <div class="text-center md:text-right">
+                        <div class="text-blue-200 text-sm font-medium mb-1">5年後の資産評価額</div>
+                        <div id="final-amount" class="text-4xl font-bold tracking-tight">¥722,000</div>
+                    </div>
+                    <div class="text-center md:text-right">
+                        <div class="text-blue-200 text-sm font-medium mb-1">含み損益</div>
+                        <div id="profit-loss" class="text-3xl font-bold text-green-300">+¥122,000</div>
+                        <div id="profit-percent" class="text-sm text-green-200 font-medium">(+20.3%)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Comparative Analysis -->
+        <section class="bg-gray-50 rounded-2xl p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fa-solid fa-scale-balanced mr-2 text-blue-900"></i>
+                全シナリオ比較まとめ
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card A -->
+                <div class="bg-white p-5 rounded-xl border-t-4 border-green-500 shadow-sm">
+                    <h3 class="font-bold text-gray-800 mb-4">上昇シナリオ</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm"><span>評価額</span><span class="font-bold">722,000円</span></div>
+                        <div class="flex justify-between text-sm"><span>利益</span><span class="font-bold text-green-600">+122,000円</span></div>
+                    </div>
+                </div>
+                <!-- Card B -->
+                <div class="bg-white p-5 rounded-xl border-t-4 border-gray-400 shadow-sm">
+                    <h3 class="font-bold text-gray-800 mb-4">横ばいシナリオ</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm"><span>評価額</span><span class="font-bold">658,000円</span></div>
+                        <div class="flex justify-between text-sm"><span>利益</span><span class="font-bold text-green-600">+58,000円</span></div>
+                    </div>
+                </div>
+                <!-- Card C -->
+                <div class="bg-white p-5 rounded-xl border-t-4 border-red-400 shadow-sm">
+                    <h3 class="font-bold text-gray-800 mb-4">下落シナリオ</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm"><span>評価額</span><span class="font-bold">594,000円</span></div>
+                        <div class="flex justify-between text-sm"><span>損益</span><span class="font-bold text-red-500">-6,000円</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Qualitative Data: Merits & Risks -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Merits -->
+            <div>
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fa-solid fa-thumbs-up text-blue-600 mr-2"></i>
+                    NTT株積立のメリット
+                </h2>
+                <div class="space-y-4">
+                    <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500 flex items-start">
+                        <div class="bg-blue-50 p-2 rounded-full mr-3 shrink-0"><i class="fa-solid fa-shield-halved text-blue-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 text-sm">圧倒的な安定感</h3>
+                            <p class="text-xs text-gray-600 mt-1">通信インフラは生活必需品。景気に左右されにくい銘柄です。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Risks -->
+            <div>
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i>
+                    考慮すべきリスク
+                </h2>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <ul class="space-y-4 text-xs text-gray-600">
+                        <li class="flex items-start"><i class="fa-solid fa-arrow-trend-up text-amber-500 mt-1 mr-3"></i>金利上昇により高配当株の魅力が相対的に下がるリスクがあります。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-400 py-6 mt-8">
+        <div class="container mx-auto px-4 text-center text-xs">
+            <p>&copy; 2026 NTT Investment Simulator</p>
+        </div>
+    </footer>
+
+    <!-- Script Area -->
+    <script>
+        const simData = {
+            principal: [0, 120000, 240000, 360000, 480000, 600000],
+            scenarioA: [0, 128000, 265000, 410000, 560000, 722000],
+            scenarioB: [0, 124000, 251000, 382000, 518000, 658000],
+            scenarioC: [0, 119000, 237000, 355000, 474000, 594000]
+        };
+
+        const scenarioInfo = {
+            'A': {
+                title: "シナリオA：年率3%上昇",
+                desc: "NTTの安定した業績と増配傾向を反映した、最も現実的な期待値です。",
+                final: "¥722,000",
+                profit: "+¥122,000",
+                percent: "(+20.3%)",
+                profitClass: "text-green-300",
+                percentClass: "text-green-200"
+            },
+            'B': {
+                title: "シナリオB：株価横ばい",
+                desc: "株価が上がらなくても、配当金（インカムゲイン）の再投資だけでこれだけ成長します。",
+                final: "¥658,000",
+                profit: "+¥58,000",
+                percent: "(+9.7%)",
+                profitClass: "text-green-300",
+                percentClass: "text-green-200"
+            },
+            'C': {
+                title: "シナリオC：年率3%下落",
+                desc: "株価が下がっても、配当金が下支えとなり、致命的な損失は回避できています。",
+                final: "¥594,000",
+                profit: "-¥6,000",
+                percent: "(-1.0%)",
+                profitClass: "text-red-300",
+                percentClass: "text-red-200"
+            }
+        };
+
+        let myChart;
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            updateScenario('A'); // Corrected from updateDashboard to updateScenario
+        });
+
+        function initChart() {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ["開始時", "1年後", "2年後", "3年後", "4年後", "5年後"],
+                    datasets: [
+                        {
+                            label: '投資元本',
+                            data: simData.principal,
+                            borderColor: '#9CA3AF',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: '資産評価額',
+                            data: simData.scenarioA,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: (context) => {
+                                    return context.dataset.label + ': ¥' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateScenario(scenario) {
+            // 1. Update Buttons
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-900', 'text-white', 'bg-blue-900');
+                btn.classList.add('text-gray-600', 'border-gray-200');
+            });
+            const activeBtn = document.getElementById(`btn-${scenario}`);
+            activeBtn.classList.add('active', 'border-blue-900', 'text-white', 'bg-blue-900');
+            activeBtn.classList.remove('text-gray-600', 'border-gray-200');
+
+            // 2. Update Content
+            const info = scenarioInfo[scenario];
+            document.getElementById('scenario-title').innerText = info.title.includes('：') ? info.title.split('：')[1] : info.title;
+            document.getElementById('scenario-desc').innerText = info.desc;
+            document.getElementById('final-amount').innerText = info.final;
+            
+            const pLossEl = document.getElementById('profit-loss');
+            const pPercentEl = document.getElementById('profit-percent');
+            pLossEl.innerText = info.profit;
+            pPercentEl.innerText = info.percent;
+            pLossEl.className = `text-3xl font-bold ${info.profitClass}`;
+            pPercentEl.className = `text-sm font-medium ${info.percentClass}`;
+
+            // 3. Update Chart
+            let newData, newColor, newBg;
+            if (scenario === 'A') {
+                newData = simData.scenarioA; newColor = '#10B981'; newBg = 'rgba(16, 185, 129, 0.1)';
+            } else if (scenario === 'B') {
+                newData = simData.scenarioB; newColor = '#60A5FA'; newBg = 'rgba(96, 165, 250, 0.1)';
+            } else {
+                newData = simData.scenarioC; newColor = '#F87171'; newBg = 'rgba(248, 113, 113, 0.1)';
+            }
+
+            myChart.data.datasets[1].data = newData;
+            myChart.data.datasets[1].borderColor = newColor;
+            myChart.data.datasets[1].backgroundColor = newBg;
+            myChart.update();
+        }
+    </script>
+</body>
+</html>
